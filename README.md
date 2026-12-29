@@ -1,6 +1,6 @@
 # 🎓 学习通作业考试提醒工具 (ChaoXing_bot)
 
-基于 Python + Selenium + GitHub Actions 构建的**自动监控学习通作业、考试任务**
+通过 Python 和 GitHub Actions **自动监控学习通作业和考试**。采集使用 xuexitong-cli 的 HTTP 客户端，无需安装 Chrome。
 
 
 ## 🖥️ 在线可视化任务看板
@@ -68,11 +68,13 @@ https://augfif.github.io/task-board/
 | :--- | :---: | :--- |
 | `CX_USERNAME` | ✅ | 学习通登录手机号/账号 |
 | `CX_PASSWORD` | ✅ | 学习通登录密码 |
-| `WXPUSHER_SPT`| ✅ | WxPusher 的单播推送 Token (格式一般为 `SPT_xxxx`) |
+| `WXPUSHER_SPT`| 使用 WxPusher 时必填 | WxPusher 的单播推送 Token (格式一般为 `SPT_xxxx`) |
 | `MY_SERVER_API`| ❌ | 你的私人服务器 Webhook 接收接口地址，若不配置则默认直接走微信推送兜底 |
 
 ### 5. 首次激活工作流
 进入 `Actions` 标签页，在左侧选择 `ChaoXing Task Monitor`，点击右侧的 **Run workflow** 手动触发第一次运行。
+
+工作流每小时第 17 分钟自动执行。也可以在服务器上用 `python -m pip install -r requirements.txt` 安装依赖，设置同名环境变量，并定时运行 `python -X utf8 main.py`。两次运行之间需要保留工作目录里的 `history.json`。
 之后，GitHub 会按照 `cx_crawler.yml` 的配置自动为你按小时巡逻。
 
 ## ⚙️ 进阶配置
@@ -81,8 +83,8 @@ https://augfif.github.io/task-board/
 - **监控终点 **：如果你不需要遍历所有的课程，可以设置一个“终点课程”的名称关键字。爬虫扫描到该课程即停止，大幅提高脚本运行速度与成功率。
 
 ## 📸 运行效果与排错
-- **静默守护**：平时无任务时静默运行，一旦产生报错（如学习通界面改版），系统会自动将出错页面的截图打包为 `screenshots.zip` 上传至该次 Action 的 Artifacts 中，极大方便排查。
-- **降级日志**：你可以在 Actions 的运行日志中清晰看到 `🔄 策略 1：尝试连接私人服务器...` 与 `🔄 策略 2：服务器不可用，启动降级策略...` 的智能调度过程。
+- 登录失败、课程列表返回 0 门或考试列表无法识别时，工作流会报错并保留上次的历史。单门课程读取失败时，保留该课程的上次作业记录。
+- 推送时优先使用 `MY_SERVER_API`，失败后尝试 WxPusher。两个通道都失败时保留历史，下次运行会重试。
 
 # 开发中的功能
 - 牙膏要一点一点挤,显卡要一刀一刀切,PPT要一张一张放,代码要一行一行写,更多功能及优化...敬请期待....
@@ -95,7 +97,7 @@ https://augfif.github.io/task-board/
 
 * **[待填坑] 服务器端代码**：现在脚本可以把数据 POST 到私人服务器，但是服务器那边怎么接、怎么存、怎么推，我还没写完... 有没有大佬帮忙糊一个 FastAPI / Flask 的模板？
 * **[待优化] 课程截止解耦**：现在想要过滤掉不需要的课，还得进代码里改 `STOP_COURSE_NAME`，有点硬核。能不能改成读取一个配置文件，或者做个简单的过滤列表？
-* **[待修复] 玄学 Bug**：如果你在跑脚本的时候遇到了报错（比如学习通又双叒叕改版了），欢迎带上 Log 截图提 Issue！
+* **[采集故障]**：如果学习通页面改版导致报错，欢迎附上去除账号和课程信息后的 Actions 日志提 Issue。
 
 **怎么参与？**
 1. Fork 本仓库
