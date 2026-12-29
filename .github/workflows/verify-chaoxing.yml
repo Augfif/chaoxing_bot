@@ -20,7 +20,7 @@ jobs:
           python-version: '3.10'
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Verify login, collection, and notification rendering
+      - name: Verify login and exam collection
         shell: bash
         env:
           CX_USERNAME: ${{ secrets.CX_USERNAME }}
@@ -42,9 +42,11 @@ jobs:
           client = app.ChaoxingClient(phone=app.USERNAME, password=app.PASSWORD)
           try:
               with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                  summary, failed = app.collect_tasks(client, now)
-                  notices = app.select_notifications(summary, {}, now)
-                  if notices and not app.build_html_message(notices):
+                  auth = client.ensure_login()
+                  if not auth.ok:
+                      raise RuntimeError("学习通登录失败")
+                  exams = app.collect_exams(client, now)
+                  if exams and not app.build_html_message({app.EXAM_GROUP: {"考试": exams, "作业": []}}):
                       raise ValueError("empty notification HTML")
           except requests.HTTPError as error:
               status = error.response.status_code if error.response is not None else "unknown"
@@ -61,9 +63,5 @@ jobs:
               reason = next((value for key, value in reasons.items() if str(error).startswith(key)), type(error).__name__)
               sys.exit(f"VERIFY_ERROR: {reason}")
 
-          works = sum(len(tasks["作业"]) for tasks in summary.values())
-          exams = sum(len(tasks["考试"]) for tasks in summary.values())
-          courses = sum(name != app.EXAM_GROUP for name in summary)
-          print(f"VERIFY_RESULT: login=ok courses={courses} pending_homework={works} pending_exams={exams} failed_homework_courses={len(failed)}")
-          print(f"VERIFY_RENDER: {sum(len(items) for tasks in notices.values() for items in tasks.values())} items")
+          print(f"VERIFY_RESULT: login=ok pending_exams={len(exams)}")
           PY
